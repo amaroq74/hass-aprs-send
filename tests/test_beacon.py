@@ -209,3 +209,83 @@ async def test_real_aprs_is_line_has_single_crlf(hass, fake_server):
     assert beaconer.last.packet is not None
     assert server.received.endswith(beaconer.last.packet.encode() + b"\r\n")
     assert not server.received.endswith(b"\r\n\r\n")
+
+
+def _rf_beaconer(hass, **overrides):
+    set_weather(hass)
+    beaconer = Beaconer(hass, "N0CALL-13", DEFAULT_OPTIONS | overrides)
+    beaconer.rf_enabled = True
+    return beaconer
+
+
+async def test_send_rf_now_sends_frame(hass, senders):
+    packet, frame = senders
+    beaconer = _rf_beaconer(hass)
+    await beaconer.async_send_rf_now()
+    assert frame.await_count == 1
+    assert packet.await_count == 0
+    assert beaconer.last.method == "rf"
+    assert beaconer.last.ok is True
+    assert beaconer.last.packet.startswith("!3730.00N")
+
+
+async def test_send_rf_now_switch_off_refuses(hass, senders):
+    packet, frame = senders
+    beaconer = _rf_beaconer(hass)
+    beaconer.rf_enabled = False
+    await beaconer.async_send_rf_now()
+    assert frame.await_count == 0
+    assert packet.await_count == 0
+    assert beaconer.last.method == "rf"
+    assert beaconer.last.ok is False
+    assert beaconer.last.error == "RF beacon switch is off"
+
+
+async def test_send_rf_now_agwpe_failure_no_fallback(hass, senders):
+    packet, frame = senders
+    frame.side_effect = AgwpeError("down")
+    beaconer = _rf_beaconer(hass)
+    await beaconer.async_send_rf_now()
+    assert packet.await_count == 0
+    assert beaconer.last.method == "rf"
+    assert beaconer.last.ok is False
+    assert "down" in beaconer.last.error
+    assert beaconer.last.fallback is False
+
+
+async def test_send_rf_now_keeps_counter(hass, senders):
+    packet, frame = senders
+    beaconer = _rf_beaconer(hass)
+    for _ in range(3):
+        await beaconer.async_send_rf_now()
+    for _ in range(4):
+        await beaconer.async_tick()
+    assert frame.await_count == 4
+    assert packet.await_count == 3
+
+
+async def test_send_rf_now_skipped_while_busy(hass, senders):
+    packet, frame = senders
+    release = asyncio.Event()
+    started = asyncio.Event()
+
+    async def block(*args, **kwargs):
+        started.set()
+        await release.wait()
+
+    packet.side_effect = block
+    beaconer = _rf_beaconer(hass)
+    first = asyncio.create_task(beaconer.async_tick())
+    await started.wait()
+    await beaconer.async_send_rf_now()
+    assert frame.await_count == 0
+    release.set()
+    await first
+
+
+async def test_send_rf_now_without_rf_configured(hass, senders):
+    packet, frame = senders
+    beaconer = _rf_beaconer(hass, **{CONF_AGW_HOST: ""})
+    await beaconer.async_send_rf_now()
+    assert frame.await_count == 0
+    assert packet.await_count == 0
