@@ -251,3 +251,29 @@ async def test_options_clear_rf_and_sensor(hass):
         assert not registry.async_get_entity_id(
             "switch", DOMAIN, f"{entry.entry_id}_rf_beacon"
         )
+
+
+async def test_options_empty_path(hass):
+    set_weather(hass)
+    with patch(SEND_PACKET, new=AsyncMock()), patch(SEND_FRAME, new=AsyncMock()):
+        entry = await setup_entry(hass)
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await options_configure(
+            hass,
+            result["flow_id"],
+            {
+                "tocall": "APZHAB",
+                "aprs_is_host": "rotate.aprs.net",
+                "aprs_is_port": 14580,
+            },
+        )
+        result = await options_configure(
+            hass,
+            result["flow_id"],
+            {"agwpe_host": "127.0.0.1", "agwpe_port": 8000, "radio_port": 0},
+        )
+        assert result["step_id"] == "schedule"
+        result = await options_configure(hass, result["flow_id"], SCHEDULE)
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        assert entry.options["path"] == ""

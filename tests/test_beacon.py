@@ -8,7 +8,12 @@ import pytest
 from custom_components.aprs_beacon.agwpe import AgwpeError
 from custom_components.aprs_beacon.aprsis import AprsIsError
 from custom_components.aprs_beacon.beacon import Beaconer, ScheduleError, rf_every
-from custom_components.aprs_beacon.const import CONF_AGW_HOST, CONF_INTERVAL
+from custom_components.aprs_beacon.const import (
+    CONF_AGW_HOST,
+    CONF_INTERVAL,
+    CONF_IS_HOST,
+    CONF_IS_PORT,
+)
 
 from .conftest import DEFAULT_OPTIONS, set_weather
 
@@ -40,6 +45,7 @@ async def test_every_nth_tick_is_rf(hass, senders):
     packet, frame = senders
     set_weather(hass)
     beaconer = Beaconer(hass, "N0CALL-13", DEFAULT_OPTIONS)
+    beaconer.rf_enabled = True
     for tick in range(1, 9):
         packet_before, frame_before = packet.await_count, frame.await_count
         await beaconer.async_tick()
@@ -57,7 +63,7 @@ async def test_switch_off_never_sends_rf(hass, senders):
     packet, frame = senders
     set_weather(hass)
     beaconer = Beaconer(hass, "N0CALL-13", DEFAULT_OPTIONS)
-    beaconer.rf_enabled = False
+    assert beaconer.rf_enabled is False
     for _ in range(8):
         await beaconer.async_tick()
     assert frame.await_count == 0
@@ -70,6 +76,7 @@ async def test_agwpe_failure_falls_back(hass, senders):
     frame.side_effect = AgwpeError("down")
     set_weather(hass)
     beaconer = Beaconer(hass, "N0CALL-13", DEFAULT_OPTIONS)
+    beaconer.rf_enabled = True
     for _ in range(4):
         await beaconer.async_tick()
     assert frame.await_count == 1
@@ -141,6 +148,7 @@ async def test_send_now_aprs_is_only(hass, senders):
     packet, frame = senders
     set_weather(hass)
     beaconer = Beaconer(hass, "N0CALL-13", DEFAULT_OPTIONS)
+    beaconer.rf_enabled = True
     for _ in range(3):
         await beaconer.async_send_now()
     assert frame.await_count == 0
@@ -177,3 +185,27 @@ async def test_last_packet_is_info_field(hass, senders):
     await beaconer.async_tick()
     assert beaconer.last.packet.startswith("!3730.00N")
     assert "\r\n" not in beaconer.last.packet
+
+
+async def test_real_aprs_is_line_has_single_crlf(hass, fake_server):
+    async def handler(reader, writer):
+        writer.write(b"# test\r\n")
+        await reader.readline()
+        writer.write(b"# logresp N0CALL-13 verified, server T2TEST\r\n")
+        await writer.drain()
+        await reader.read()
+
+    server = await fake_server(handler)
+    set_weather(hass)
+    options = DEFAULT_OPTIONS | {
+        CONF_AGW_HOST: "",
+        CONF_IS_HOST: "127.0.0.1",
+        CONF_IS_PORT: server.port,
+    }
+    beaconer = Beaconer(hass, "N0CALL-13", options)
+    await beaconer.async_tick()
+    assert beaconer.last.ok
+    await asyncio.sleep(0.1)
+    assert beaconer.last.packet is not None
+    assert server.received.endswith(beaconer.last.packet.encode() + b"\r\n")
+    assert not server.received.endswith(b"\r\n\r\n")

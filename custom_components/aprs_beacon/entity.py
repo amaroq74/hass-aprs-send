@@ -13,6 +13,7 @@ class AprsBeaconEntity(Entity):
     """An entity belonging to one beacon device."""
 
     _attr_has_entity_name = True
+    _attr_should_poll = False
 
     def __init__(self, entry: AprsBeaconConfigEntry, key: str) -> None:
         self.beaconer = entry.runtime_data

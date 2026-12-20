@@ -147,7 +147,7 @@ def radio_schema(defaults: dict[str, Any]) -> probatio.Schema:
                     min=0, max=255, step=1, mode=NumberSelectorMode.BOX
                 )
             ),
-            probatio.Required(CONF_PATH, default=defaults[CONF_PATH]): TextSelector(),
+            _suggest(CONF_PATH, defaults[CONF_PATH]): TextSelector(),
         }
     )
 
@@ -292,7 +292,9 @@ class _BeaconFlow:
                 CONF_RADIO_PORT: int(user_input[CONF_RADIO_PORT]),
             }
             try:
-                radio[CONF_PATH] = format_path(parse_path(user_input[CONF_PATH]))
+                radio[CONF_PATH] = format_path(
+                    parse_path(user_input.get(CONF_PATH, ""))
+                )
             except InvalidValue as err:
                 errors[CONF_PATH] = err.error_key
             if not errors and host:

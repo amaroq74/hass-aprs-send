@@ -103,3 +103,21 @@ async def test_button_sends_now(hass):
             "button", "press", {"entity_id": BUTTON}, blocking=True
         )
     assert packet.await_count == 1
+
+
+async def test_switch_off_survives_reload(hass, freezer):
+    set_weather(hass)
+    p, f = _senders()
+    with p as packet, f as frame:
+        entry = await setup_entry(hass)
+        await hass.services.async_call(
+            "switch", "turn_off", {"entity_id": SWITCH}, blocking=True
+        )
+        await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        assert hass.states.get(SWITCH).state == "off"
+        for _ in range(8):
+            await advance(hass, freezer, 5)
+    frame.assert_not_awaited()
+    assert packet.await_count == 8
+    assert hass.states.get(SWITCH).state == "off"

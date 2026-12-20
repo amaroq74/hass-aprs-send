@@ -6,6 +6,7 @@ import time
 import pytest
 
 from custom_components.aprs_beacon import aprsis
+from custom_components.aprs_beacon.aprs import aprs_is_line
 
 CALL = "N0CALL-13"
 LOGIN = b"user N0CALL-13 pass 13023 vers HomeAssistant-aprs_beacon 0.1.0\r\n"
@@ -31,7 +32,7 @@ def _server_replying(reply, eof_flag=None):
 async def test_send_packet_verified(fake_server):
     eof = asyncio.Event()
     server = await fake_server(_server_replying(VERIFIED, eof))
-    line = "N0CALL-13>APZHAB,TCPIP*:!x"
+    line = aprs_is_line("N0CALL-13", "APZHAB", "!x")
     await aprsis.send_packet("127.0.0.1", server.port, CALL, line)
     await asyncio.wait_for(eof.wait(), 1)
     assert server.received == LOGIN + b"N0CALL-13>APZHAB,TCPIP*:!x\r\n"

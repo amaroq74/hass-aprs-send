@@ -36,7 +36,7 @@ async def _session(
             if " verified" not in text or "unverified" in text:
                 raise AprsIsLoginError(f"login not verified: {text}")
             if line is not None:
-                writer.write(f"{line}\r\n".encode())
+                writer.write(line.encode())
                 await writer.drain()
     except (OSError, TimeoutError, ValueError) as err:
         raise AprsIsError(f"{type(err).__name__}: {err}") from err

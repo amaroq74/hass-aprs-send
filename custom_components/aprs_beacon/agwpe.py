@@ -44,7 +44,7 @@ async def _session(host: str, port: int, frame: bytes | None, timeout: float) ->
             if frame is not None:
                 writer.write(frame)
                 await writer.drain()
-    except (OSError, TimeoutError) as err:
+    except (OSError, TimeoutError, ValueError) as err:
         raise AgwpeError(f"{type(err).__name__}: {err}") from err
     finally:
         if writer is not None:

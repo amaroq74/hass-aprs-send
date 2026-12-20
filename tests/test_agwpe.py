@@ -1,6 +1,7 @@
 """Tests for the AGWPE frame builder and sender."""
 
 import asyncio
+from unittest.mock import patch
 
 import pytest
 
@@ -75,3 +76,14 @@ async def test_check_connect(fake_server):
     port = await _closed_port(fake_server)
     with pytest.raises(agwpe.AgwpeError):
         await agwpe.check_connect("127.0.0.1", port)
+
+
+async def test_check_connect_malformed_host():
+    # The test harness blocks DNS, so raise what the resolver raises for "a..b".
+    with (
+        patch.object(
+            asyncio, "open_connection", side_effect=UnicodeError("label empty")
+        ),
+        pytest.raises(agwpe.AgwpeError),
+    ):
+        await agwpe.check_connect("a..b", 8000)

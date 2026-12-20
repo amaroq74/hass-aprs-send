@@ -104,7 +104,8 @@ class Beaconer:
             if self.rf_configured
             else 0
         )
-        self.rf_enabled = True
+        # Off until the switch entity sets it, so a disabled switch means no RF.
+        self.rf_enabled = False
         self.last: BeaconResult | None = None
 
     def add_listener(self, callback: Callable[[], None]) -> Callable[[], None]:
@@ -150,7 +151,12 @@ class Beaconer:
             await self._beacon(rf_slot=False)
 
     def _record(
-        self, method: str, ok: bool, error: str | None, fallback: bool, packet: str
+        self,
+        method: str,
+        ok: bool,
+        error: str | None,
+        fallback: bool,
+        packet: str | None,
     ) -> None:
         self.last = BeaconResult(dt_util.utcnow(), method, ok, error, fallback, packet)
         for callback in list(self._listeners):
