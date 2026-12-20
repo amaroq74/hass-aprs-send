@@ -84,6 +84,32 @@ requires).
   warning is logged once per sensor. This keeps sensors with unusual units
   working, but check that the numbers really are in those units.
 
+### Wind gust needs a peak sensor
+
+APRS defines gust as the **peak** wind speed over the last 5 minutes. Wind
+speed is the **sustained** (averaged) speed. Each beacon reads the gust
+sensor's current value. Most weather stations report gust as a peak over a
+short window, often 30 seconds to 1 minute. Read once per beacon, that misses
+any gust that came earlier in the interval.
+
+To fix this, give the Wind gust picker a Home Assistant **Statistics** helper
+(Settings → Devices & services → Helpers → Create helper → Statistics) built
+on your station's gust sensor:
+
+- **Statistic characteristic:** Maximum (`value_max`).
+- **Max age:** the beacon interval: 5 minutes for the default. Use 6 minutes
+  if the gust sensor is a raw instantaneous reading or updates less than once
+  a minute. A gust may then appear in two beacons in a row, but none are
+  missed. Avoid going much longer: old gusts would keep being reported.
+- **Keep last sample:** on. The helper only records a sample when the source
+  changes. In calm weather the gust can stay at 0 for longer than the max age.
+  Then every sample expires and the helper turns `unknown`, and the gust is
+  sent as `...`.
+- **Sampling size:** large enough to hold the whole window, for example 100.
+
+Wind speed can use the station's sensor as is. If that reading jumps around a
+lot, use a Statistics helper with **Mean** over 1 to 2 minutes.
+
 ## RF and APRS-IS
 
 Every beacon interval is a slot. Without a Dire Wolf host every slot goes to
