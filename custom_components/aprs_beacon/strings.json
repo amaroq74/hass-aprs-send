@@ -1,0 +1,19 @@
+{
+  "entity": {
+    "switch": {
+      "rf_beacon": {
+        "name": "RF beacon"
+      }
+    },
+    "sensor": {
+      "last_beacon": {
+        "name": "Last beacon"
+      }
+    },
+    "button": {
+      "send_now": {
+        "name": "Send beacon now"
+      }
+    }
+  }
+}
