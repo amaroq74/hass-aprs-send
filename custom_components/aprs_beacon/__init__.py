@@ -1,0 +1,1 @@
+"""APRS Beacon integration."""
