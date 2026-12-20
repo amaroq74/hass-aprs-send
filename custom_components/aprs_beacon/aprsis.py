@@ -38,14 +38,15 @@ async def _session(
             if line is not None:
                 writer.write(f"{line}\r\n".encode())
                 await writer.drain()
-    except (OSError, TimeoutError) as err:
+    except (OSError, TimeoutError, ValueError) as err:
         raise AprsIsError(f"{type(err).__name__}: {err}") from err
     finally:
         if writer is not None:
             writer.close()
             try:
-                await writer.wait_closed()
-            except OSError:
+                async with asyncio.timeout(1):
+                    await writer.wait_closed()
+            except OSError, TimeoutError:
                 pass
 
 

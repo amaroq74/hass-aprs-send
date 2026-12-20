@@ -29,10 +29,11 @@ def _server_replying(reply, eof_flag=None):
 
 
 async def test_send_packet_verified(fake_server):
-    server = await fake_server(_server_replying(VERIFIED))
+    eof = asyncio.Event()
+    server = await fake_server(_server_replying(VERIFIED, eof))
     line = "N0CALL-13>APZHAB,TCPIP*:!x"
     await aprsis.send_packet("127.0.0.1", server.port, CALL, line)
-    await asyncio.sleep(0.05)
+    await asyncio.wait_for(eof.wait(), 1)
     assert server.received == LOGIN + b"N0CALL-13>APZHAB,TCPIP*:!x\r\n"
 
 
@@ -46,9 +47,10 @@ async def test_send_packet_unverified(fake_server):
 
 
 async def test_check_login_verified(fake_server):
-    server = await fake_server(_server_replying(VERIFIED))
+    eof = asyncio.Event()
+    server = await fake_server(_server_replying(VERIFIED, eof))
     await aprsis.check_login("127.0.0.1", server.port, CALL)
-    await asyncio.sleep(0.05)
+    await asyncio.wait_for(eof.wait(), 1)
     assert server.received == LOGIN
 
 
@@ -90,3 +92,14 @@ async def test_connection_refused(fake_server):
     await server.close()
     with pytest.raises(aprsis.AprsIsError):
         await aprsis.check_login("127.0.0.1", port, CALL)
+
+
+async def test_overlong_line_is_error(fake_server):
+    async def handler(reader, writer):
+        writer.write(b"x" * 70000)
+        await writer.drain()
+        await reader.read()
+
+    server = await fake_server(handler)
+    with pytest.raises(aprsis.AprsIsError):
+        await aprsis.check_login("127.0.0.1", server.port, CALL)
