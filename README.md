@@ -164,6 +164,32 @@ nothing is sent twice:
    it.
 5. Check on [aprs.fi](https://aprs.fi/) that beacons arrive over both paths.
 
+## Compared with other software
+
+- **Home Assistant's [APRS integration](https://www.home-assistant.io/integrations/aprs/)**
+  only receives: it tracks other stations from APRS-IS as device trackers and
+  sends nothing. The two can run together if they use different
+  callsign-SSIDs.
+- **Station software such as [WeeWX](https://weewx.com/) or Cumulus MX** reads
+  the station hardware and can post to CWOP, which is APRS-IS over the internet
+  (WeeWX
+  [defaults to every 10 minutes](https://weewx.com/docs/5.2/reference/weewx-options/stdrestful/)).
+  Beaconing over RF as well usually means an extension that writes the packet
+  to a file such as `wxnow.txt`, and a separate beacon in Dire Wolf or aprx,
+  on a second schedule that knows nothing about the first. Here one schedule
+  covers both paths, an RF slot goes to APRS-IS when RF is switched off or
+  Dire Wolf is down, and the radio can be taken off the air from Home
+  Assistant.
+- **A Dire Wolf beacon on its own** can send a fixed packet or the output of a
+  command, but something else has to build the weather report, and it only
+  sends over RF. This integration builds the packet from Home Assistant
+  sensors, converting their units, and also sends to APRS-IS.
+- **[Weather data uploader](https://github.com/lancer73/ha-weather-uploader)**
+  is a Home Assistant integration that uploads to many weather networks, CWOP
+  among them, over the internet only. This one does only APRS, and adds RF
+  through Dire Wolf, a ham callsign with a computed passcode, the RF beacon
+  switch and the send-now buttons.
+
 ## License
 
 GNU General Public License v3.0. See [LICENSE](LICENSE).
