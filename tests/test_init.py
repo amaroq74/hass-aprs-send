@@ -48,6 +48,27 @@ async def test_no_rf_no_switch(hass):
     assert registry.async_get(stale.entity_id) is None
 
 
+async def test_no_rf_no_rf_button(hass):
+    set_weather(hass)
+    registry = er.async_get(hass)
+    from .conftest import make_entry
+
+    entry = make_entry(**{CONF_AGW_HOST: ""})
+    entry.add_to_hass(hass)
+    stale = registry.async_get_or_create(
+        Platform.BUTTON,
+        DOMAIN,
+        f"{entry.entry_id}_send_rf_now",
+        config_entry=entry,
+    )
+    with patch(SEND_PACKET, new=AsyncMock()):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    assert registry.async_get(stale.entity_id) is None
+    assert hass.states.get("button.aprs_beacon_n0call_13_send_rf_beacon_now") is None
+    assert hass.states.get("button.aprs_beacon_n0call_13_send_aprs_is_beacon_now")
+
+
 async def test_unload(hass, freezer):
     set_weather(hass)
     with (

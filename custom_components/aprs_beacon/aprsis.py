@@ -4,7 +4,7 @@ import asyncio
 
 from .aprs import passcode
 
-SOFTWARE = "HomeAssistant-aprs_beacon 0.1.0"
+SOFTWARE = "HomeAssistant-aprs_beacon 0.2.0"
 
 
 class AprsIsError(Exception):

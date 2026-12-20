@@ -12,7 +12,10 @@
     },
     "button": {
       "send_now": {
-        "name": "Send beacon now"
+        "name": "Send APRS-IS beacon now"
+      },
+      "send_rf_now": {
+        "name": "Send RF beacon now"
       }
     }
   },

@@ -9,7 +9,7 @@ from custom_components.aprs_beacon import aprsis
 from custom_components.aprs_beacon.aprs import aprs_is_line
 
 CALL = "N0CALL-13"
-LOGIN = b"user N0CALL-13 pass 13023 vers HomeAssistant-aprs_beacon 0.1.0\r\n"
+LOGIN = b"user N0CALL-13 pass 13023 vers HomeAssistant-aprs_beacon 0.2.0\r\n"
 VERIFIED = "# logresp N0CALL-13 verified, server T2TEST\r\n"
 UNVERIFIED = "# logresp N0CALL-13 unverified, server T2TEST\r\n"
 

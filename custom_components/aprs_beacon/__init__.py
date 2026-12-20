@@ -26,11 +26,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: AprsBeaconConfigEntry) -
     entry.runtime_data = beaconer
     if not beaconer.rf_configured:
         registry = er.async_get(hass)
-        entity_id = registry.async_get_entity_id(
-            Platform.SWITCH, DOMAIN, f"{entry.entry_id}_rf_beacon"
-        )
-        if entity_id:
-            registry.async_remove(entity_id)
+        for platform, key in (
+            (Platform.SWITCH, "rf_beacon"),
+            (Platform.BUTTON, "send_rf_now"),
+        ):
+            entity_id = registry.async_get_entity_id(
+                platform, DOMAIN, f"{entry.entry_id}_{key}"
+            )
+            if entity_id:
+                registry.async_remove(entity_id)
     await hass.config_entries.async_forward_entry_setups(entry, _platforms(beaconer))
     beaconer.start()
     entry.async_on_unload(beaconer.stop)

@@ -12,7 +12,8 @@ SEND_PACKET = "custom_components.aprs_beacon.beacon.send_packet"
 SEND_FRAME = "custom_components.aprs_beacon.beacon.send_frame"
 SWITCH = "switch.aprs_beacon_n0call_13_rf_beacon"
 SENSOR = "sensor.aprs_beacon_n0call_13_last_beacon"
-BUTTON = "button.aprs_beacon_n0call_13_send_beacon_now"
+BUTTON = "button.aprs_beacon_n0call_13_send_aprs_is_beacon_now"
+RF_BUTTON = "button.aprs_beacon_n0call_13_send_rf_beacon_now"
 
 
 def _senders():
@@ -29,7 +30,8 @@ async def test_setup_creates_entities(hass):
         await setup_entry(hass)
     assert hass.states.get(SENSOR).state == "unknown"
     assert hass.states.get(SWITCH).state == "on"
-    assert hass.states.get(BUTTON) is not None
+    assert hass.states.get(BUTTON).name.endswith("Send APRS-IS beacon now")
+    assert hass.states.get(RF_BUTTON).name.endswith("Send RF beacon now")
 
 
 async def test_rf_on_fourth_slot_via_timer(hass, freezer):
@@ -121,3 +123,33 @@ async def test_switch_off_survives_reload(hass, freezer):
     frame.assert_not_awaited()
     assert packet.await_count == 8
     assert hass.states.get(SWITCH).state == "off"
+
+
+async def test_rf_button_sends_rf(hass):
+    set_weather(hass)
+    p, f = _senders()
+    with p as packet, f as frame:
+        await setup_entry(hass)
+        await hass.services.async_call(
+            "button", "press", {"entity_id": RF_BUTTON}, blocking=True
+        )
+    assert frame.await_count == 1
+    assert packet.await_count == 0
+
+
+async def test_rf_button_switch_off_refuses(hass):
+    set_weather(hass)
+    p, f = _senders()
+    with p as packet, f as frame:
+        await setup_entry(hass)
+        await hass.services.async_call(
+            "switch", "turn_off", {"entity_id": SWITCH}, blocking=True
+        )
+        await hass.services.async_call(
+            "button", "press", {"entity_id": RF_BUTTON}, blocking=True
+        )
+    assert frame.await_count == 0
+    assert packet.await_count == 0
+    attrs = hass.states.get(SENSOR).attributes
+    assert attrs["result"] == "RF beacon switch is off"
+    assert attrs["method"] == "rf"
