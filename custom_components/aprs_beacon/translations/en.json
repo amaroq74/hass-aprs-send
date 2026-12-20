@@ -15,5 +15,133 @@
         "name": "Send beacon now"
       }
     }
+  },
+  "config": {
+    "step": {
+      "user": {
+        "title": "Station",
+        "data": {
+          "callsign": "Callsign",
+          "tocall": "Destination call (tocall)",
+          "comment": "Comment",
+          "aprs_is_host": "APRS-IS server",
+          "aprs_is_port": "APRS-IS port"
+        }
+      },
+      "radio": {
+        "title": "Radio",
+        "description": "Optional. Set a Dire Wolf host to also beacon over RF.",
+        "data": {
+          "agwpe_host": "Dire Wolf host (leave empty for no RF)",
+          "agwpe_port": "Dire Wolf AGWPE port",
+          "radio_port": "Radio port",
+          "path": "Digipeater path"
+        }
+      },
+      "schedule": {
+        "title": "Schedule and weather sensors",
+        "data": {
+          "interval": "Beacon interval",
+          "rf_mode": "RF beacon frequency",
+          "rf_period": "RF beacon period",
+          "rf_count": "Send RF every N beacons",
+          "sensor_wind_direction": "Wind direction",
+          "sensor_wind_speed": "Wind speed (sustained)",
+          "sensor_wind_gust": "Wind gust",
+          "sensor_temperature": "Temperature",
+          "sensor_rain_hour": "Rain last hour",
+          "sensor_rain_24h": "Rain last 24 hours",
+          "sensor_rain_midnight": "Rain since midnight",
+          "sensor_humidity": "Humidity",
+          "sensor_pressure": "Barometric pressure"
+        },
+        "data_description": {
+          "interval": "Between 5 and 60 minutes.",
+          "rf_period": "A multiple of the beacon interval, at least 10 minutes.",
+          "rf_count": "Used when the RF frequency is 'every N beacons'."
+        }
+      }
+    },
+    "error": {
+      "invalid_callsign": "Enter a valid callsign, with an optional SSID of 1-15.",
+      "invalid_tocall": "Enter a valid destination call (up to 6 letters or digits).",
+      "invalid_comment": "The comment may only contain printable ASCII characters.",
+      "comment_too_long": "The comment is too long.",
+      "invalid_path": "Enter up to 8 comma-separated digipeater calls.",
+      "invalid_interval": "The interval must be between 5 and 60 minutes.",
+      "rf_period_not_multiple": "The RF period must be a multiple of the beacon interval.",
+      "rf_too_frequent": "RF beacons must be at least 10 minutes apart.",
+      "cannot_connect": "Could not connect to the server.",
+      "login_failed": "The APRS-IS server rejected the login."
+    },
+    "abort": {
+      "already_configured": "This callsign is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Station",
+        "data": {
+          "tocall": "Destination call (tocall)",
+          "comment": "Comment",
+          "aprs_is_host": "APRS-IS server",
+          "aprs_is_port": "APRS-IS port"
+        }
+      },
+      "radio": {
+        "title": "Radio",
+        "description": "Optional. Set a Dire Wolf host to also beacon over RF.",
+        "data": {
+          "agwpe_host": "Dire Wolf host (leave empty for no RF)",
+          "agwpe_port": "Dire Wolf AGWPE port",
+          "radio_port": "Radio port",
+          "path": "Digipeater path"
+        }
+      },
+      "schedule": {
+        "title": "Schedule and weather sensors",
+        "data": {
+          "interval": "Beacon interval",
+          "rf_mode": "RF beacon frequency",
+          "rf_period": "RF beacon period",
+          "rf_count": "Send RF every N beacons",
+          "sensor_wind_direction": "Wind direction",
+          "sensor_wind_speed": "Wind speed (sustained)",
+          "sensor_wind_gust": "Wind gust",
+          "sensor_temperature": "Temperature",
+          "sensor_rain_hour": "Rain last hour",
+          "sensor_rain_24h": "Rain last 24 hours",
+          "sensor_rain_midnight": "Rain since midnight",
+          "sensor_humidity": "Humidity",
+          "sensor_pressure": "Barometric pressure"
+        },
+        "data_description": {
+          "interval": "Between 5 and 60 minutes.",
+          "rf_period": "A multiple of the beacon interval, at least 10 minutes.",
+          "rf_count": "Used when the RF frequency is 'every N beacons'."
+        }
+      }
+    },
+    "error": {
+      "invalid_callsign": "Enter a valid callsign, with an optional SSID of 1-15.",
+      "invalid_tocall": "Enter a valid destination call (up to 6 letters or digits).",
+      "invalid_comment": "The comment may only contain printable ASCII characters.",
+      "comment_too_long": "The comment is too long.",
+      "invalid_path": "Enter up to 8 comma-separated digipeater calls.",
+      "invalid_interval": "The interval must be between 5 and 60 minutes.",
+      "rf_period_not_multiple": "The RF period must be a multiple of the beacon interval.",
+      "rf_too_frequent": "RF beacons must be at least 10 minutes apart.",
+      "cannot_connect": "Could not connect to the server.",
+      "login_failed": "The APRS-IS server rejected the login."
+    }
+  },
+  "selector": {
+    "rf_mode": {
+      "options": {
+        "period": "Once per period",
+        "count": "Every N beacons"
+      }
+    }
   }
 }
