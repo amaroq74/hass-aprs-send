@@ -8,7 +8,7 @@ import pytest
 from custom_components.aprs_beacon.agwpe import AgwpeError
 from custom_components.aprs_beacon.aprsis import AprsIsError
 from custom_components.aprs_beacon.beacon import Beaconer, ScheduleError, rf_every
-from custom_components.aprs_beacon.const import CONF_AGW_HOST
+from custom_components.aprs_beacon.const import CONF_AGW_HOST, CONF_INTERVAL
 
 from .conftest import DEFAULT_OPTIONS, set_weather
 
@@ -158,3 +158,22 @@ async def test_packet_sent(hass, senders):
     args = packet.await_args.args
     assert args[:3] == ("rotate.aprs.net", 14580, "N0CALL-13")
     assert args[3].startswith("N0CALL-13>APZHAB,TCPIP*:!3730.00N/12205.00W_")
+
+
+async def test_no_rf_ignores_incompatible_schedule(hass, senders):
+    packet, frame = senders
+    set_weather(hass)
+    options = DEFAULT_OPTIONS | {CONF_AGW_HOST: "", CONF_INTERVAL: 420}
+    beaconer = Beaconer(hass, "N0CALL-13", options)
+    for _ in range(3):
+        await beaconer.async_tick()
+    assert packet.await_count == 3
+    assert frame.await_count == 0
+
+
+async def test_last_packet_is_info_field(hass, senders):
+    set_weather(hass)
+    beaconer = Beaconer(hass, "N0CALL-13", DEFAULT_OPTIONS)
+    await beaconer.async_tick()
+    assert beaconer.last.packet.startswith("!3730.00N")
+    assert "\r\n" not in beaconer.last.packet

@@ -81,12 +81,6 @@ class Beaconer:
         self.callsign = callsign
         self._options = options
         self._interval = int(options[CONF_INTERVAL])
-        self._every = rf_every(
-            self._interval,
-            options[CONF_RF_MODE],
-            int(options.get(CONF_RF_PERIOD) or 0),
-            int(options.get(CONF_RF_COUNT) or 0),
-        )
         self._sensors = {
             field: options[f"sensor_{field}"]
             for field in FIELDS
@@ -99,6 +93,17 @@ class Beaconer:
         self._listeners: list[Callable[[], None]] = []
         self._unsub: Callable[[], None] | None = None
         self.rf_configured = bool(options.get(CONF_AGW_HOST))
+        # Stored RF settings are ignored (and may be stale) without a host.
+        self._every = (
+            rf_every(
+                self._interval,
+                options[CONF_RF_MODE],
+                int(options.get(CONF_RF_PERIOD) or 0),
+                int(options.get(CONF_RF_COUNT) or 0),
+            )
+            if self.rf_configured
+            else 0
+        )
         self.rf_enabled = True
         self.last: BeaconResult | None = None
 
@@ -193,6 +198,6 @@ class Beaconer:
             )
         except AprsIsError as err:
             _LOGGER.warning("APRS-IS beacon failed: %s", err)
-            self._record("aprs_is", False, str(err), fallback, line)
+            self._record("aprs_is", False, str(err), fallback, info)
         else:
-            self._record("aprs_is", True, None, fallback, line)
+            self._record("aprs_is", True, None, fallback, info)
