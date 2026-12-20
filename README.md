@@ -1,0 +1,138 @@
+# APRS Beacon for Home Assistant
+
+Sends APRS position-plus-weather beacons for your station, built from Home
+Assistant sensors. Beacons go to APRS-IS often, so weather changes are logged,
+and to a Dire Wolf TNC over RF less often, so the station is on the air. RF
+beacons can be switched off from Home Assistant when the radio is needed for
+something else.
+
+## Installation
+
+1. In HACS, open the menu and choose **Custom repositories**. Add
+   `https://github.com/amaroq74/hass-aprs-send` with category **Integration**.
+2. Install **APRS Beacon** and restart Home Assistant.
+3. Go to **Settings → Devices & services → Add integration → APRS Beacon**.
+
+## Setup
+
+Setup has three steps. The same fields, except the callsign, are available
+later through **Configure** on the entry; saving reloads the entry.
+
+**Station**
+
+- **Callsign.** Required, with an optional SSID of 1 to 15, such as
+  `N0CALL-13`. Each callsign can be added once. The same callsign is the source
+  for both RF and APRS-IS.
+- **Destination call (tocall).** Default `APZHAB`, from the range reserved for
+  experimental software. Enter a registered tocall if you have one.
+- **Comment.** Optional, printable ASCII, sent after the weather data. The
+  whole information field must fit in 256 bytes, so the comment is limited
+  accordingly.
+- **APRS-IS server** and **APRS-IS port.** Default `rotate.aprs.net` and
+  `14580`. The server is contacted and the login checked before you continue.
+
+**Radio** (optional)
+
+- **Dire Wolf host.** Leave empty for no RF. If set, the connection is checked.
+- **Dire Wolf AGWPE port.** Default `8000`.
+- **Radio port.** The AGWPE port number (Dire Wolf channel). Default `0`.
+- **Digipeater path.** Default `WIDE1-1,WIDE2-1`. Up to 8 comma-separated
+  calls, or empty for no digipeating.
+
+**Schedule and weather sensors**
+
+- **Beacon interval.** 5 to 60 minutes, default 5.
+- **RF beacon frequency.** Either **Once per period** or **Every N beacons**.
+  Shown only when a Dire Wolf host is set.
+- **RF beacon period.** Default 20 minutes. Must be a whole multiple of the
+  beacon interval.
+- **Send RF every N beacons.** Default 4.
+  In both modes RF beacons must be at least 10 minutes apart.
+- **Sensors.** One optional sensor picker for each weather value, listed below.
+  Any `sensor` entity can be chosen.
+
+The passcode for APRS-IS is computed from the callsign. The position and
+altitude come from your Home Assistant home location, read at each beacon.
+
+## Weather values
+
+| Picker | APRS unit | Needed in packet |
+|--------|-----------|------------------|
+| Wind direction | degrees | yes |
+| Wind speed (sustained) | mph | yes |
+| Wind gust | mph | yes |
+| Temperature | °F | yes |
+| Rain last hour | 1/100 in | no |
+| Rain last 24 hours | 1/100 in | no |
+| Rain since midnight | 1/100 in | no |
+| Humidity | % | no |
+| Barometric pressure | 1/10 hPa | no |
+
+Values are read from the sensors when each beacon is sent, converted from the
+sensor's unit with Home Assistant's unit converters, rounded and limited to
+what the packet field can hold (humidity 100% is sent as `00`, as APRS
+requires).
+
+- A sensor that is not set, `unknown`, `unavailable` or not a number is
+  unknown. Unknown required values are sent as `...`. Unknown optional values
+  are left out. If every value is unknown, no beacon is sent and the failure is
+  recorded.
+- Rain last hour also accepts a rain-rate sensor (for example `in/h` or
+  `mm/h`). Its value is taken as the amount in the last hour.
+- A unit that is missing or not recognised is taken to be the APRS unit for
+  that field (degrees, mph, °F, inches, inches per hour, %, hPa), and a
+  warning is logged once per sensor. This keeps sensors with unusual units
+  working, but check that the numbers really are in those units.
+
+## RF and APRS-IS
+
+Every beacon interval is a slot. Without a Dire Wolf host every slot goes to
+APRS-IS. With one, every Nth slot is an RF slot (N is the period divided by the
+interval, or the count you set). An RF slot goes over RF only, not also to
+APRS-IS, so the beacon reaches the internet only if something gates it.
+
+If the **RF beacon** switch is off, or sending to Dire Wolf fails, the RF slot
+is sent to APRS-IS instead. RF is never sent while the switch is off. Nothing
+is sent when Home Assistant starts. The first beacon goes out at the first
+scheduled slot. A slot that comes while the previous beacon is still being
+sent is skipped.
+
+Packets look like
+`!3730.00N/12205.00W_090/005g010t072r000p000P000h50b10130/A=000098comment`
+and are sent as `CALL>TOCALL,TCPIP*:` to APRS-IS and with the configured path
+over RF.
+
+## Entities
+
+One device per callsign, named `APRS Beacon <CALLSIGN>`.
+
+- **RF beacon** (switch). Only present when a Dire Wolf host is configured.
+  Turns RF beacons on and off. Its state is restored after a restart and is on
+  for a new entry. Removing the host removes the switch.
+- **Last beacon** (sensor). Time of the last attempt, with attributes `method`
+  (`rf` or `aprs_is`), `result` (`ok` or the error), `fallback` (true when an
+  RF slot went to APRS-IS) and `packet`. The attributes are not stored in
+  history.
+- **Send beacon now** (button). Sends one beacon to APRS-IS immediately,
+  without affecting the RF schedule.
+
+## Replacing the pyscript beacon (optional)
+
+If a pyscript currently sends your beacons, switch over in this order so
+nothing is sent twice:
+
+1. Install this integration and add an entry with the values the script used:
+   callsign, tocall, Dire Wolf host and port, radio port, path, comment, the
+   same sensors, and the same interval and RF frequency.
+2. Remove the beacon functions and their triggers from the pyscript, along
+   with any data only they used.
+3. Remove settings and requirements nothing else uses, such as the callsign and
+   position globals or an AGWPE library.
+4. Delete the helper that used to switch RF beacons on and off, after checking
+   that no dashboard or automation uses it. The **RF beacon** switch replaces
+   it.
+5. Check on [aprs.fi](https://aprs.fi/) that beacons arrive over both paths.
+
+## License
+
+GNU General Public License v3.0. See [LICENSE](LICENSE).
