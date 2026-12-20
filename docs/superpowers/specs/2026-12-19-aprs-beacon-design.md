@@ -339,8 +339,8 @@ checks the senders against the real systems:
 - Send one frame through Dire Wolf at `172.16.20.13:8000`, radio port 0.
   This keys the owner's transmitter.
 
-Before each live send, the builder asks the owner, who confirms and gives the
-callsign and SSID to use. Results are checked on aprs.fi. If Dire Wolf needs
+Test packets use source `N6AMQ-13`. The builder asks the owner before each
+live send and waits for confirmation. Results are checked on aprs.fi. If Dire Wolf needs
 the callsign registered before it accepts a frame, the AGWPE sender is
 changed to register first, and its tests are updated.
 
