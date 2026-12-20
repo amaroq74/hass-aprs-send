@@ -1,0 +1,12 @@
+{
+  "domain": "aprs_beacon",
+  "name": "APRS Beacon",
+  "codeowners": ["@amaroq74"],
+  "config_flow": true,
+  "documentation": "https://github.com/amaroq74/hass-aprs-send",
+  "integration_type": "service",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/amaroq74/hass-aprs-send/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
