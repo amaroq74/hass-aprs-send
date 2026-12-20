@@ -150,6 +150,20 @@ class Beaconer:
         async with self._lock:
             await self._beacon(rf_slot=False)
 
+    async def async_send_rf_now(self) -> None:
+        """Send one beacon over RF only; the slot counter is untouched.
+
+        Refused (and recorded) while the RF switch is off; no APRS-IS fallback.
+        """
+        if not self.rf_configured:
+            _LOGGER.warning("RF is not configured; ignoring RF beacon request")
+            return
+        if self._lock.locked():
+            _LOGGER.warning("Beacon already in progress; ignoring request")
+            return
+        async with self._lock:
+            await self._beacon(rf_slot=True, force_rf=True)
+
     def _record(
         self,
         method: str,
@@ -162,11 +176,15 @@ class Beaconer:
         for callback in list(self._listeners):
             callback()
 
-    async def _beacon(self, rf_slot: bool) -> None:
+    async def _beacon(self, rf_slot: bool, force_rf: bool = False) -> None:
         options = self._options
+        if force_rf and not self.rf_enabled:
+            self._record("rf", False, "RF beacon switch is off", False, None)
+            return
         weather = read_weather(self.hass, self._sensors, self._warned)
         if weather.is_empty():
-            self._record("aprs_is", False, "no weather data", False, None)
+            method = "rf" if force_rf else "aprs_is"
+            self._record(method, False, "no weather data", False, None)
             return
         config = self.hass.config
         info = build_info(
@@ -192,6 +210,10 @@ class Beaconer:
                         options[CONF_AGW_HOST], int(options[CONF_AGW_PORT]), frame
                     )
                 except AgwpeError as err:
+                    if force_rf:
+                        _LOGGER.warning("RF beacon failed: %s", err)
+                        self._record("rf", False, str(err), False, info)
+                        return
                     _LOGGER.warning("RF beacon failed, using APRS-IS: %s", err)
                 else:
                     self._record("rf", True, None, False, info)

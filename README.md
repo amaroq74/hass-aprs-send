@@ -113,8 +113,13 @@ One device per callsign, named `APRS Beacon <CALLSIGN>`.
   (`rf` or `aprs_is`), `result` (`ok` or the error), `fallback` (true when an
   RF slot went to APRS-IS) and `packet`. The attributes are not stored in
   history.
-- **Send beacon now** (button). Sends one beacon to APRS-IS immediately,
-  without affecting the RF schedule.
+- **Send APRS-IS beacon now** (button). Sends one beacon to APRS-IS
+  immediately, without affecting the RF schedule.
+- **Send RF beacon now** (button). Only present when a Dire Wolf host is
+  configured. Sends one beacon over RF immediately, without affecting the RF
+  schedule. It does nothing while the RF beacon switch is off (Last beacon
+  shows `RF beacon switch is off`), and if Dire Wolf can't be reached the
+  error is recorded instead of falling back to APRS-IS.
 
 ## Replacing the pyscript beacon (optional)
 
