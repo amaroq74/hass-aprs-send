@@ -15,7 +15,7 @@ from homeassistant.util import dt as dt_util
 
 from .agwpe import AgwpeError, build_frame, send_frame
 from .aprs import aprs_is_line, build_info, parse_path
-from .aprsis import AprsIsError, send_packet
+from .aprsis import AprsIsError, AprsIsLoginError, send_packet
 from .const import (
     CONF_AGW_HOST,
     CONF_AGW_PORT,
@@ -30,6 +30,7 @@ from .const import (
     CONF_RF_PERIOD,
     CONF_TOCALL,
     FIELDS,
+    MAX_LOGIN_REJECTIONS,
     MIN_RF_PERIOD,
     RF_MODE_PERIOD,
 )
@@ -75,7 +76,11 @@ class Beaconer:
     """Sends beacons for one config entry."""
 
     def __init__(
-        self, hass: HomeAssistant, callsign: str, options: Mapping[str, Any]
+        self,
+        hass: HomeAssistant,
+        callsign: str,
+        options: Mapping[str, Any],
+        on_login_rejected: Callable[[], None] | None = None,
     ) -> None:
         self.hass = hass
         self.callsign = callsign
@@ -89,6 +94,9 @@ class Beaconer:
         self._path = parse_path(options.get(CONF_PATH) or "")
         self._warned: set[str] = set()
         self._lock = asyncio.Lock()
+        self._rejections = 0
+        self._on_login_rejected = on_login_rejected
+        self.login_rejected = False
         self._counter = 0
         self._listeners: list[Callable[[], None]] = []
         self._unsub: Callable[[], None] | None = None
@@ -210,7 +218,7 @@ class Beaconer:
                         options[CONF_AGW_HOST], int(options[CONF_AGW_PORT]), frame
                     )
                 except AgwpeError as err:
-                    if force_rf:
+                    if force_rf or self.login_rejected:
                         _LOGGER.warning("RF beacon failed: %s", err)
                         self._record("rf", False, str(err), False, info)
                         return
@@ -219,13 +227,38 @@ class Beaconer:
                     self._record("rf", True, None, False, info)
                     return
             fallback = True
+        if self.login_rejected:
+            return
         line = aprs_is_line(self.callsign, tocall, info)
         try:
             await send_packet(
                 options[CONF_IS_HOST], int(options[CONF_IS_PORT]), self.callsign, line
             )
+        except AprsIsLoginError as err:
+            _LOGGER.warning("APRS-IS beacon failed: %s", err)
+            self._record("aprs_is", False, str(err), fallback, info)
+            self._login_was_rejected()
         except AprsIsError as err:
             _LOGGER.warning("APRS-IS beacon failed: %s", err)
             self._record("aprs_is", False, str(err), fallback, info)
         else:
+            self._rejections = 0
             self._record("aprs_is", True, None, fallback, info)
+
+    def _login_was_rejected(self) -> None:
+        """Stop using APRS-IS once the login keeps being rejected.
+
+        The default server name rotates between servers, so one rejection may
+        be a fault of a single server. RF beacons go on. Reloading the entry
+        starts APRS-IS again.
+        """
+        self._rejections += 1
+        if self._rejections < MAX_LOGIN_REJECTIONS:
+            return
+        self.login_rejected = True
+        _LOGGER.error(
+            "APRS-IS rejected the login %s times; no more beacons are sent to it",
+            self._rejections,
+        )
+        if self._on_login_rejected:
+            self._on_login_rejected()

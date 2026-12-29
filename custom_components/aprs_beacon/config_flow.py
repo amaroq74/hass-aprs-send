@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import probatio
@@ -390,6 +391,54 @@ class AprsBeaconConfigFlow(_BeaconFlow, ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Ask for the station details."""
         return await self._step_station(user_input)
+
+    async def async_step_reauth(
+        self, entry_data: Mapping[str, Any]
+    ) -> ConfigFlowResult:
+        """Start when the APRS-IS server keeps rejecting the login."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Check the login, on another server if given, and reload the entry.
+
+        The passcode follows from the callsign, so only the server can change.
+        """
+        errors: dict[str, str] = {}
+        entry = self._get_reauth_entry()
+        callsign = entry.data[CONF_CALLSIGN]
+        shown = {**entry.options, **(user_input or {})}
+        if user_input is not None:
+            server = {
+                CONF_IS_HOST: user_input[CONF_IS_HOST].strip(),
+                CONF_IS_PORT: int(user_input[CONF_IS_PORT]),
+            }
+            try:
+                await check_login(server[CONF_IS_HOST], server[CONF_IS_PORT], callsign)
+            except AprsIsLoginError:
+                errors["base"] = "login_failed"
+            except AprsIsError:
+                errors["base"] = "cannot_connect"
+            else:
+                return self.async_update_reload_and_abort(
+                    entry, options={**entry.options, **server}
+                )
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=probatio.Schema(
+                {
+                    probatio.Required(
+                        CONF_IS_HOST, default=shown[CONF_IS_HOST]
+                    ): TextSelector(),
+                    probatio.Required(
+                        CONF_IS_PORT, default=shown[CONF_IS_PORT]
+                    ): _port(),
+                }
+            ),
+            description_placeholders={"callsign": callsign},
+            errors=errors,
+        )
 
     @staticmethod
     @callback

@@ -22,7 +22,12 @@ def _platforms(beaconer: Beaconer) -> list[Platform]:
 
 async def async_setup_entry(hass: HomeAssistant, entry: AprsBeaconConfigEntry) -> bool:
     """Create the beaconer, add the entities and start the timer."""
-    beaconer = Beaconer(hass, entry.data[CONF_CALLSIGN], entry.options)
+    beaconer = Beaconer(
+        hass,
+        entry.data[CONF_CALLSIGN],
+        entry.options,
+        on_login_rejected=lambda: entry.async_start_reauth(hass),
+    )
     entry.runtime_data = beaconer
     if not beaconer.rf_configured:
         registry = er.async_get(hass)
