@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import AprsBeaconConfigEntry
+from .const import DOMAIN
 from .entity import AprsBeaconEntity
 
 
@@ -29,6 +31,10 @@ class SendNowButton(AprsBeaconEntity, ButtonEntity):
         super().__init__(entry, "send_now")
 
     async def async_press(self) -> None:
+        if self.beaconer.login_rejected:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="login_rejected"
+            )
         await self.beaconer.async_send_now()
 
 

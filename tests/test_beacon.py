@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from custom_components.aprs_beacon.agwpe import AgwpeError
-from custom_components.aprs_beacon.aprsis import AprsIsError
+from custom_components.aprs_beacon.aprsis import AprsIsError, AprsIsLoginError
 from custom_components.aprs_beacon.beacon import Beaconer, ScheduleError, rf_every
 from custom_components.aprs_beacon.const import (
     CONF_AGW_HOST,
@@ -109,6 +109,56 @@ async def test_aprs_is_failure_recorded(hass, senders):
     await beaconer.async_tick()
     assert beaconer.last.ok
     assert packet.await_count == 2
+
+
+async def test_repeated_login_rejection_stops_aprs_is(hass, senders):
+    packet, frame = senders
+    packet.side_effect = AprsIsLoginError("login not verified")
+    set_weather(hass)
+    rejected = []
+    beaconer = Beaconer(
+        hass, "N0CALL-13", DEFAULT_OPTIONS, on_login_rejected=lambda: rejected.append(1)
+    )
+    beaconer.rf_enabled = True
+    for _ in range(2):
+        await beaconer.async_tick()
+    assert not beaconer.login_rejected
+    assert rejected == []
+    for _ in range(6):
+        await beaconer.async_tick()
+    assert beaconer.login_rejected
+    assert rejected == [1]
+    assert packet.await_count == 3
+    assert frame.await_count == 2  # RF goes on
+    frame.side_effect = AgwpeError("down")
+    for _ in range(4):
+        await beaconer.async_tick()
+    assert packet.await_count == 3  # no fallback to APRS-IS
+    assert beaconer.last.method == "rf"
+    assert "down" in beaconer.last.error
+
+
+async def test_accepted_login_resets_rejections(hass, senders):
+    packet, _ = senders
+    bad = AprsIsLoginError("login not verified")
+    packet.side_effect = [bad, bad, None, bad, bad]
+    set_weather(hass)
+    beaconer = Beaconer(hass, "N0CALL-13", DEFAULT_OPTIONS | {CONF_AGW_HOST: ""})
+    for _ in range(5):
+        await beaconer.async_tick()
+    assert packet.await_count == 5
+    assert not beaconer.login_rejected
+
+
+async def test_network_failures_never_stop_aprs_is(hass, senders):
+    packet, _ = senders
+    packet.side_effect = AprsIsError("boom")
+    set_weather(hass)
+    beaconer = Beaconer(hass, "N0CALL-13", DEFAULT_OPTIONS | {CONF_AGW_HOST: ""})
+    for _ in range(5):
+        await beaconer.async_tick()
+    assert packet.await_count == 5
+    assert not beaconer.login_rejected
 
 
 async def test_no_weather_skips(hass, senders):

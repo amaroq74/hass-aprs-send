@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.aprs_beacon.agwpe import AgwpeError
@@ -277,3 +278,45 @@ async def test_options_empty_path(hass):
         assert result["type"] is FlowResultType.CREATE_ENTRY
         await hass.async_block_till_done()
         assert entry.options["path"] == ""
+
+
+async def test_options_rejected_login_starts_reauth(hass, _patched):
+    """Drive it through a real entry: stop, refuse the button, then recover."""
+    login, _ = _patched
+    set_weather(hass)
+    with patch(
+        SEND_PACKET, new=AsyncMock(side_effect=AprsIsLoginError("no"))
+    ) as packet:
+        entry = await setup_entry(hass, agwpe_host="")
+        for _ in range(4):
+            await entry.runtime_data.async_tick()
+        await hass.async_block_till_done()
+        assert packet.await_count == 3
+        button = er.async_get(hass).async_get_entity_id(
+            "button", DOMAIN, f"{entry.entry_id}_send_now"
+        )
+        with pytest.raises(HomeAssistantError):
+            await hass.services.async_call(
+                "button", "press", {"entity_id": button}, blocking=True
+            )
+        assert packet.await_count == 3
+
+    (flow,) = hass.config_entries.flow.async_progress()
+    assert flow["step_id"] == "reauth_confirm"
+    data = {"aprs_is_host": " noam.example.net ", "aprs_is_port": 14580}
+    for error, key in (
+        (AprsIsLoginError("no"), "login_failed"),
+        (AprsIsError("down"), "cannot_connect"),
+    ):
+        login.side_effect = error
+        result = await configure(hass, flow["flow_id"], data)
+        assert result["errors"] == {"base": key}
+    login.side_effect = None
+    result = await configure(hass, flow["flow_id"], data)
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reauth_successful"
+    assert entry.options["aprs_is_host"] == "noam.example.net"
+    assert entry.options["sensor_humidity"]
+    assert not entry.runtime_data.login_rejected
+    assert not hass.config_entries.flow.async_progress()

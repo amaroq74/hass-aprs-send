@@ -63,6 +63,14 @@
           "rf_period": "A multiple of the beacon interval, at least 10 minutes.",
           "rf_count": "Used when the RF frequency is 'every N beacons'."
         }
+      },
+      "reauth_confirm": {
+        "title": "APRS-IS rejected the login",
+        "description": "Beacons for {callsign} are no longer sent to APRS-IS. Submit to check the login again, or enter another server first. If the callsign is wrong, remove this entry and add it again.",
+        "data": {
+          "aprs_is_host": "APRS-IS server",
+          "aprs_is_port": "APRS-IS port"
+        }
       }
     },
     "error": {
@@ -78,7 +86,8 @@
       "login_failed": "The APRS-IS server rejected the login."
     },
     "abort": {
-      "already_configured": "This callsign is already configured."
+      "already_configured": "This callsign is already configured.",
+      "reauth_successful": "The login was accepted. Beacons are sent to APRS-IS again."
     }
   },
   "options": {
@@ -145,6 +154,11 @@
         "period": "Once per period",
         "count": "Every N beacons"
       }
+    }
+  },
+  "exceptions": {
+    "login_rejected": {
+      "message": "The APRS-IS server rejected the login, so beacons to APRS-IS have stopped. Check the login under Settings > Devices & services to start them again."
     }
   }
 }

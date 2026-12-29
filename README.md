@@ -10,9 +10,12 @@ See the [project page](https://n6amq.com/aprs-beacon/) for a write-up of how it 
 
 ## Installation
 
-1. In HACS, open the menu and choose **Custom repositories**. Add
-   `https://github.com/amaroq74/hass-aprs-send` with category **Integration**.
-2. Install **APRS Beacon** and restart Home Assistant.
+1. Open **Settings → Marketplace** (Home Assistant 2026.11 or newer) or
+   [HACS](https://hacs.xyz/) (older versions), search for **APRS Beacon**,
+   download it and restart Home Assistant.
+2. If it doesn't show up, open the menu there, choose **Custom repositories**,
+   add `https://github.com/amaroq74/hass-aprs-send` with category
+   **Integration**, and search again.
 3. Go to **Settings → Devices & services → Add integration → APRS Beacon**.
 
 ## Setup
@@ -130,6 +133,11 @@ Packets look like
 and are sent as `CALL>TOCALL,TCPIP*:` to APRS-IS and with the configured path
 over RF.
 
+If the APRS-IS server rejects the login three times without accepting one in
+between, beacons to APRS-IS stop and Home Assistant asks you to check the
+login. RF beacons go on. Beacons to APRS-IS start again once a login is
+accepted.
+
 ## Entities
 
 One device per callsign, named `APRS Beacon <CALLSIGN>`.
@@ -142,7 +150,8 @@ One device per callsign, named `APRS Beacon <CALLSIGN>`.
   RF slot went to APRS-IS) and `packet`. The attributes are not stored in
   history.
 - **Send APRS-IS beacon now** (button). Sends one beacon to APRS-IS
-  immediately, without affecting the RF schedule.
+  immediately, without affecting the RF schedule. Shows an error if the login
+  was rejected.
 - **Send RF beacon now** (button). Only present when a Dire Wolf host is
   configured. Sends one beacon over RF immediately, without affecting the RF
   schedule. It does nothing while the RF beacon switch is off (Last beacon
