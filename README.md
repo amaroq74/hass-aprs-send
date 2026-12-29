@@ -6,6 +6,8 @@ and to a Dire Wolf TNC over RF less often, so the station is on the air. RF
 beacons can be switched off from Home Assistant when the radio is needed for
 something else.
 
+See the [project page](https://n6amq.com/aprs-beacon/) for a write-up of how it works.
+
 ## Installation
 
 1. In HACS, open the menu and choose **Custom repositories**. Add
